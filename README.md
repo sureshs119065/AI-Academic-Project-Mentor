@@ -4,6 +4,8 @@ An agentic web platform that guides a student through a whole academic project. 
 
 Everything runs on free tiers: Next.js, Supabase, Vercel and the Gemini API (with automatic switching between several API keys).
 
+---
+
 ## What it does
 
 | Module from the project statement | Where it lives |
@@ -17,13 +19,15 @@ Everything runs on free tiers: Next.js, Supabase, Vercel and the Gemini API (wit
 | 7. Documentation and report generation | `/projects/[id]/docs`, `lib/agents/documents.ts`, `lib/markdownToDocx.ts` |
 | 8. Faculty monitoring dashboard | `/faculty`, `/faculty/[id]`, `lib/health.ts`, `lib/agents/faculty.ts` |
 
-Highlights:
+### Highlights
 
 - **Feasibility is judged against the student's real skills, hours and team size**, with evidence for every concern and a concrete reduced scope when an idea is too big.
 - **Every agent answer is validated** with Zod. A wrong answer is sent back once with the exact list of problems. Plans are checked against hard rules (right number of weeks, no week above the team's capacity, dependencies only on earlier weeks, a final week for testing and the demo).
 - **The plan adjusts itself.** A progress update that is 20 or more points behind the plan, a long blocker or a scope change triggers a replan that keeps finished weeks and moves the rest.
 - **Several Gemini keys, one pool.** An invalid, expired or exhausted key is paused and the same request is retried with the next key.
 - **Faculty health is rule based and explainable.** The AI only writes a three-line note; if it is unavailable a rule-based note is used.
+
+---
 
 ## How it fits together
 
@@ -72,6 +76,8 @@ sequenceDiagram
   UI-->>St: Blueprint with five tabs
 ```
 
+---
+
 ## Tech stack
 
 | Layer | Choice | Why |
@@ -84,37 +90,56 @@ sequenceDiagram
 | Documents | `docx` | Real Word files (lists, tables, page numbers) |
 | Hosting | Vercel | Free tier, matches Next.js |
 
+---
+
 ## Getting started
 
 You need Node.js 20.6 or newer, a free Supabase project and one or more free Gemini API keys from Google AI Studio.
 
-1. **Install** (this folder is a complete project, nothing else to create)
-   ```
-   npm install
-   ```
-2. **Create the database.** In the Supabase dashboard open SQL Editor, paste all of `supabase/schema.sql` and run it. Then in Authentication, Providers, Email, turn off "Confirm email" while developing.
-3. **Add your keys.** Copy `.env.local.example` to `.env.local` and fill it in:
+### 1. Install
 
-   | Variable | What it is |
-   | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase, Project Settings, API |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase, same page. Server only. Never expose it |
-   | `GEMINI_API_KEYS` | Three or four keys separated by commas |
-   | `GEMINI_KEY_STRATEGY` | `failover` (default) or `round_robin` |
-   | `GEMINI_MODEL` | The current free Flash model name from Google AI Studio |
-   | `REPLAN_COOLDOWN_MS` | Optional. Minimum time between automatic replans (default 5 minutes) |
+This folder is a complete project, nothing else to create.
 
-   Keys created in the same Google Cloud project share one quota. For real extra capacity create each key in a different project or account.
-4. **Run it**
-   ```
-   npm run dev
-   ```
-   Open http://localhost:3000, sign up as a student, rate your skills and submit an idea.
-5. **Optional demo data for the faculty dashboard**
-   ```
-   npm run seed
-   ```
-   This creates `faculty.demo@example.com` and seven demo students (password `Demo@12345`). Use a development project, not real data.
+```bash
+npm install
+```
+
+### 2. Create the database
+
+In the Supabase dashboard open **SQL Editor**, paste all of `supabase/schema.sql` and run it. Then go to **Authentication → Providers → Email** and turn off "Confirm email" while developing.
+
+### 3. Add your keys
+
+Copy `.env.local.example` to `.env.local` and fill it in:
+
+| Variable | What it is |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase, Project Settings, API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase, same page. Server only. Never expose it |
+| `GEMINI_API_KEYS` | Three or four keys separated by commas |
+| `GEMINI_KEY_STRATEGY` | `failover` (default) or `round_robin` |
+| `GEMINI_MODEL` | The current free Flash model name from Google AI Studio |
+| `REPLAN_COOLDOWN_MS` | Optional. Minimum time between automatic replans (default 5 minutes) |
+
+> Keys created in the same Google Cloud project share one quota. For real extra capacity create each key in a different project or account.
+
+### 4. Run it
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000, sign up as a student, rate your skills and submit an idea.
+
+### 5. Optional demo data for the faculty dashboard
+
+```bash
+npm run seed
+```
+
+This creates `faculty.demo@example.com` and seven demo students (password `Demo@12345`). Use a development project, not real data.
+
+---
 
 ## Scripts and tests
 
@@ -148,6 +173,8 @@ A full `evaluate` run is about 50 AI calls and takes roughly 10 to 15 minutes wi
 
 The suite proves the code behaves as designed. It cannot tell you how good the real model's answers are; that is what `evaluate` and the rubric are for.
 
+---
+
 ## How the agents work
 
 1. **Pipeline.** Feasibility, scope, technology stack, milestone plan, risk assessment. Each step reads the saved output of the earlier steps from the database. If feasibility says "not feasible", the student chooses to continue with the reduced scope or to edit the idea.
@@ -155,6 +182,8 @@ The suite proves the code behaves as designed. It cannot tell you how good the r
 3. **Key rotation.** `lib/geminiKeys.ts` pools the keys. Invalid or expired keys are paused for 24 hours, exhausted keys for 90 seconds (doubling, up to 1 hour), and the request moves to the next key. Temporary Google errors are retried with backoff.
 4. **Mentor and replanning.** The chat route saves the conversation and any progress update, then decides whether a replan is needed. The browser then calls `/api/replan` for the milestone agent and the risk agent, one request each.
 5. **Documents.** Written from the saved blueprint and progress updates only. The prompts forbid invented facts, planned work is written in the future tense, and the progress table is calculated by the app, not by the AI.
+
+---
 
 ## How faculty health is decided
 
@@ -167,53 +196,59 @@ The suite proves the code behaves as designed. It cannot tell you how good the r
 
 "Points" compare the progress the student reported with the progress the plan expects by now (from the planned hours). All thresholds are in one object, `THRESHOLDS`, in `lib/health.ts`.
 
+---
+
 ## Deploying to Vercel
 
 1. Push the project to GitHub and import it in Vercel.
-2. Add the same variables as in `.env.local` under Settings, Environment Variables. Keep `SUPABASE_SERVICE_ROLE_KEY` and the Gemini keys private (do not prefix them with `NEXT_PUBLIC_`).
-3. In Supabase, Authentication, URL Configuration, add your Vercel address as the Site URL and as a redirect URL.
+2. Add the same variables as in `.env.local` under **Settings → Environment Variables**. Keep `SUPABASE_SERVICE_ROLE_KEY` and the Gemini keys private (do not prefix them with `NEXT_PUBLIC_`).
+3. In Supabase, go to **Authentication → URL Configuration** and add your Vercel address as the Site URL and as a redirect URL.
 4. Deploy, open the site, sign up and run one project end to end.
 
 The long routes declare `maxDuration = 60`. Vercel's own limits page (updated mid-2026) lists a higher maximum for the Hobby plan, but older articles quote lower limits, so check the current limits page for your plan. The app is built so that no single request needs more than one or two AI calls. Vercel's Hobby plan is meant for personal, non-commercial projects, which an academic project is.
 
+---
+
 ## Folder structure
 
-```
+```text
 package.json, package-lock.json, tsconfig.json, next.config.ts, postcss.config.mjs
-.env.local.example            settings template (copy to .env.local)
-middleware.ts                 login and role-based redirects (student or faculty)
-supabase/schema.sql           tables, Row Level Security policies, signup trigger
+.env.local.example                                       settings template (copy to .env.local)
+middleware.ts                                            login and role-based redirects (student or faculty)
+supabase/schema.sql                                      tables, Row Level Security policies, signup trigger
 app/
-  layout.tsx, globals.css, page.tsx, icon.svg   page shell, Tailwind, home redirect, icon
-  (auth)/login, signup        sign in and create an account
-  onboarding/                 skill assessment (also "edit profile")
-  dashboard/                  student home
-  projects/new/               idea submission
-  projects/[id]/              live pipeline, then the blueprint tabs
-  projects/[id]/chat/         mentor chat, progress panel, chart
-  projects/[id]/docs/         generate, preview and download documents
-  faculty/, faculty/[id]/     faculty dashboard and project detail
-  api/agents/[agent]/         runs one pipeline agent and saves it
-  api/chat/, api/replan/      mentor reply, then plan adjustment
-  api/docs/, api/docs/export/ document generation and Word export
-  api/faculty/health/         health status and mentor note (faculty only)
-  api/profile/                read and save the student profile
-  error.tsx, global-error.tsx, not-found.tsx   friendly error pages
-components/                   UI pieces (forms, tabs, charts, chat, dashboard, error boundary)
+  layout.tsx, globals.css, page.tsx, icon.svg            page shell, Tailwind, home redirect, icon
+  (auth)/login, signup                                   sign in and create an account
+  onboarding/                                            skill assessment (also "edit profile")
+  dashboard/                                             student home
+  projects/new/                                          idea submission
+  projects/[id]/                                         live pipeline, then the blueprint tabs
+  projects/[id]/chat/                                    mentor chat, progress panel, chart
+  projects/[id]/docs/                                    generate, preview and download documents
+  faculty/, faculty/[id]/                                faculty dashboard and project detail
+  api/agents/[agent]/                                    runs one pipeline agent and saves it
+  api/chat/, api/replan/                                 mentor reply, then plan adjustment
+  api/docs/, api/docs/export/                            document generation and Word export
+  api/faculty/health/                                    health status and mentor note (faculty only)
+  api/profile/                                           read and save the student profile
+  error.tsx, global-error.tsx, not-found.tsx             friendly error pages
+components/                                              UI pieces (forms, tabs, charts, chat, dashboard, error boundary)
 lib/
-  schemas.ts                  Zod schemas and types for every agent and table
-  gemini.ts, geminiKeys.ts    AI wrapper and API key pool
-  agents/                     one file per agent plus shared helpers and the registry
-  health.ts, facultyRows.ts   faculty health rules and table rows
-  progress.ts                 week maths, planned vs reported progress, replan decision
+  schemas.ts                                             Zod schemas and types for every agent and table
+  gemini.ts, geminiKeys.ts                               AI wrapper and API key pool
+  agents/                                                one file per agent plus shared helpers and the registry
+  health.ts, facultyRows.ts                              faculty health rules and table rows
+  progress.ts                                            week maths, planned vs reported progress, replan decision
   pipelineRunner.ts, replanRunner.ts, healthRefresh.ts   browser-side runners
-  markdown.ts, markdownToDocx.ts   document preview and Word export
-  evaluation.ts               evaluation harness used by scripts/run-tests.ts
-scripts/                      seed, agent tests and the evaluation run
-tests/                        sample ideas, scoring rubric and sheet
-tests/verification/           the 16-file verification suite and its runner
-docs/                         final demo checklist
+  markdown.ts, markdownToDocx.ts                         document preview and Word export
+  evaluation.ts                                          evaluation harness used by scripts/run-tests.ts
+scripts/                                                 seed, agent tests and the evaluation run
+tests/                                                   sample ideas, scoring rubric and sheet
+tests/verification/                                      the 16-file verification suite and its runner
+docs/                                                    final demo checklist
 ```
+
+---
 
 ## Security and privacy notes
 
@@ -222,6 +257,8 @@ docs/                         final demo checklist
 - Faculty can read students' mentor conversations and progress updates, as the project statement asks. The student chat page says so.
 - On the free Gemini tier, Google may use prompts and answers to improve its models. Do not put real personal or sensitive data into the demo.
 - AI drafts can contain mistakes. The documents page reminds the student to read and correct them before submitting.
+
+---
 
 ## Troubleshooting
 
@@ -236,11 +273,11 @@ docs/                         final demo checklist
 | Next.js warns that `middleware.ts` is deprecated | It still works. To silence it, rename the file to `proxy.ts` and the function to `proxy` |
 | Model not found | Update `GEMINI_MODEL` from Google AI Studio |
 
+---
+
 ## Known limitations
 
 - The week of a project is counted from the day it was created.
 - Faculty see documents but cannot download a student's Word files.
 - The quality of the AI's judgement depends on the model; use the evaluation run and the rubric to measure it, and tune the prompts in `lib/agents/` where it falls short.
 - Free-tier limits and model names change over time. Check Google AI Studio for the current ones.
-#   A I - A c a d e m i c - P r o j e c t - M e n t o r  
- 
